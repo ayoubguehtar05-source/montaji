@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مونتاجي</title>
+<meta name="claude:search" content="Montaji: محرر فيديو بسيط ومجاني يعمل في المتصفح. يمكنك استيراد فيديو وقصه وإضافة نص وفلاتر وتغيير المقاس والسرعة ثم تصديره. Simple video editor for reels.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Bebas+Neue&family=Cairo:wght@700&family=Lalezar&family=Pacifico&family=Poppins:wght@700&family=Tajawal:wght@700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Changa&family=El+Messiri&family=Reem+Kufi&family=Aref+Ruqaa&family=Lemonada&family=Marhey&family=Rakkas&family=Mada&family=Harmattan&family=Katibeh&family=Jomhuria&family=Mirza&family=Montserrat&family=Oswald&family=Anton&family=Lobster&family=Press+Start+2P&family=Permanent+Marker&family=Orbitron&family=Caveat&family=Playfair+Display&family=Righteous&family=Bangers&family=Monoton&display=swap">
+<style>
+:root{--bg:#eef0f6;--card:#fff;--ink:#181b2b;--line:#d3d7e6;--accent:#4b3bd6;--on:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141625;--card:#1f2236;--ink:#eceefa;--line:#373b58;--accent:#9c90ff;--on:#141625;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141625;--card:#1f2236;--ink:#eceefa;--line:#373b58;--accent:#9c90ff;--on:#141625;color-scheme:dark}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+main{max-width:460px;margin:auto;padding:16px}
+h1{font-size:1.5rem;margin:0 0 12px}
+canvas{display:block;max-width:100%;max-height:55vh;margin:0 auto 12px;background:#000;border-radius:8px}
+label{display:block;margin:12px 0 4px;font-weight:600}
+input,select,button{font:inherit;width:100%;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--accent)}
+button{margin-top:12px;background:var(--accent);color:var(--on);border:0;font-weight:700;cursor:pointer}
+button:disabled,fieldset:disabled{opacity:.45}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+:root:root:root{--bg:#0a1e36;--card:#12304f;--ink:#e8f4ff;--line:#2b5578;--accent:#6fd0ff;--on:#06213a;color-scheme:dark}
+canvas{position:sticky;top:env(safe-area-inset-top,0px);max-height:42vh;z-index:1}
+.off{display:none!important}
+main{padding-bottom:90px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:4px;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));background:var(--card);z-index:2}
+nav button{margin:0;padding:8px 2px;background:none;color:var(--ink)}
+nav button[aria-pressed=true]{background:var(--accent);color:var(--on)}
+input[type=file]{position:absolute;width:1px;height:1px;padding:0;opacity:0}
+label[for=file],label[for=img],label[for=ov]{background:var(--accent);color:var(--on);text-align:center;padding:12px;border-radius:8px;cursor:pointer}
+input[type=file]:focus-visible+*{outline:3px solid var(--accent)}
+:root:root:root{--bg:#dff4ff;--card:#fff;--ink:#062a45;--line:#9fd6f5;--accent:#0a84d6;--on:#fff;color-scheme:light}
+nav{overflow-x:auto}nav button{width:auto;flex:1 0 auto;font-size:14px;padding:8px}
+footer{margin:24px 0;padding:14px;border:2px solid var(--accent);border-radius:12px;text-align:center;font:700 18px Cairo,system-ui}
+.sw{display:flex;flex-wrap:wrap;gap:6px}.sw button{width:32px;height:32px;margin:0;border:2px solid var(--line)}
+.cap{display:flex;gap:4px;align-items:center;margin-top:6px}.cap input{width:70px}.cap button{margin:0;width:auto}
+</style>
+</head>
+<body>
+<main>
+<h1>مرحبا بك في تطبيق Montaji</h1>
+<label for="file">➕ إضافة الفيديو</label>
+<input id="file" type="file" accept="video/*">
+<p id="msg" role="status">الفيديو يبقى على جهازك ولا يُرفع إلى أي مكان.</p>
+<canvas id="cv" width="720" height="1280"></canvas>
+<fieldset id="tools" disabled>
+<button id="play" type="button">تشغيل</button>
+<label for="a">البداية: <span id="av">0</span> ث</label><input id="a" type="range" min="0" step="0.1" value="0">
+<label for="b">النهاية: <span id="bv">0</span> ث</label><input id="b" type="range" min="0" step="0.1" value="0">
+<label for="ratio">المقاس</label>
+<select id="ratio"><option value="720x1280">ريلز 9:16</option><option value="720x720">مربع 1:1</option><option value="1280x720">عريض 16:9</option></select>
+<label for="fx">الفلتر</label>
+<select id="fx"><option value="none">بدون</option><option value="grayscale(1)">أبيض وأسود</option><option value="sepia(.6)">دافئ قديم</option><option value="saturate(1.6) contrast(1.1)">ألوان قوية</option><option value="brightness(1.2)">إضاءة أعلى</option><option value="brightness(.8)">تعتيم</option><option value="contrast(1.4)">تباين عالٍ</option><option value="contrast(.8) brightness(1.15)">ناعم</option><option value="saturate(2.2)">مشبع</option><option value="saturate(.5)">هادئ</option><option value="hue-rotate(180deg)">ألوان معكوسة</option><option value="hue-rotate(90deg)">خيالي أخضر</option><option value="hue-rotate(-40deg) saturate(1.3)">وردي</option><option value="sepia(.35) saturate(1.5)">غروب</option><option value="sepia(.3) hue-rotate(170deg) saturate(1.4)">أزرق بارد</option><option value="sepia(1)">بني كلاسيكي</option><option value="grayscale(1) contrast(1.6)">أسود درامي</option><option value="invert(1)">نيجاتيف</option><option value="blur(4px)">ضبابي</option></select>
+<label for="speed">السرعة</label>
+<select id="speed"><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="1.5">1.5x</option><option value="2">2x</option></select>
+<label for="txt">نص على الفيديو</label><input id="txt" placeholder="اكتب العنوان هنا">
+<label for="y">مكان النص</label><input id="y" type="range" min="0.1" max="0.9" step="0.01" value="0.8">
+<label for="font">الخط</label>
+<select id="font"><optgroup label="عربية"><option>Cairo</option><option>Tajawal</option><option>Amiri</option><option>Lalezar</option></optgroup><optgroup label="خطوط إضافية"><option>Changa</option><option>El Messiri</option><option>Reem Kufi</option><option>Aref Ruqaa</option><option>Lemonada</option><option>Marhey</option><option>Rakkas</option><option>Mada</option><option>Harmattan</option><option>Katibeh</option><option>Jomhuria</option><option>Mirza</option><option>Montserrat</option><option>Oswald</option><option>Anton</option><option>Lobster</option><option>Press Start 2P</option><option>Permanent Marker</option><option>Orbitron</option><option>Caveat</option><option>Playfair Display</option><option>Righteous</option><option>Bangers</option><option>Monoton</option></optgroup><optgroup label="لاتينية"><option>Poppins</option><option>Bebas Neue</option><option>Pacifico</option></optgroup></select>
+<label for="color">لون النص</label><input id="color" type="color" value="#ffffff">
+<label for="size">حجم النص</label><input id="size" type="range" min="30" max="110" value="52">
+<label for="glow">التوهج</label><select id="glow"><option value="">بدون</option><option value="1">مفعّل</option></select>
+<label for="glowc">لون التوهج</label><input id="glowc" type="color" value="#00e5ff">
+<label for="shadow">الظل</label><select id="shadow"><option value="">بدون</option><option value="1">مفعّل</option></select>
+<label for="anim">حركة النص</label><select id="anim"><option value="">بدون</option><option value="fade">تلاشي</option><option value="up">صعود</option><option value="pop">تكبير</option><option value="bounce">قفز</option><option value="type">آلة كاتبة</option><option value="shake">اهتزاز</option><option value="pulse">نبض</option><option value="slide">انزلاق</option></select>
+<label for="style">شكل النص</label><select id="style"><option value="">عادي</option><option value="neon">نيون</option><option value="pixel">بيكسل</option><option value="box">صندوق</option><option value="d3">ثلاثي الأبعاد</option><option value="rainbow">قوس قزح</option></select>
+<label for="sw">ألوان جاهزة</label><div id="sw" class="sw"></div>
+<label for="dur">مدة الشرح بالثواني</label><input id="dur" type="number" min="0.5" step="0.5" value="3">
+<label for="cap">شرح توضيحي</label><input id="cap" placeholder="اكتب الشرح">
+<label for="seek">اختر اللحظة</label><input id="seek" type="range" min="0" step="0.1" value="0">
+<button id="addcap" type="button">أضف الشرح</button>
+<div id="list"></div>
+<label for="stk">ملصق (اختره ثم المس الفيديو)</label>
+<select id="stk"><option value="">بدون</option><option>🔥</option><option>😂</option><option>❤️</option><option>👍</option><option>⭐</option><option>😮</option><option>👇</option><option>✅</option><option>⚽</option><option>📱</option><option>🔔 اشترك</option><option>➕ تابعني على انستجرام</option><option>🎵 تابعني على تيك توك</option><option>👍 لايك واشترك</option><option>😀</option><option>😍</option><option>🥳</option><option>😎</option><option>😭</option><option>🤯</option><option>🤔</option><option>😡</option><option>👏</option><option>🙏</option><option>💪</option><option>👀</option><option>💯</option><option>✨</option><option>⚡</option><option>🎉</option><option>🎁</option><option>🏆</option><option>💰</option><option>🚀</option><option>✈️</option><option>🌍</option><option>🌙</option><option>☀️</option><option>🌹</option><option>🐱</option><option>🍕</option><option>☕</option><option>🎮</option><option>💻</option><option>📸</option><option>🎬</option><option>❓</option><option>❗</option><option>❌</option><option>➡️</option><option>⬅️</option><option>⬆️</option><option>👋 السلام عليكم ❤️</option><option value="img">صورتي</option></select>
+<label for="img">استورد صورة كملصق</label><input id="img" type="file" accept="image/*">
+<button id="undo" type="button">احذف آخر ملصق</button>
+<label for="ov">صورة أو فيديو فوق الفيديو</label><input id="ov" type="file" accept="image/*,video/*">
+<label for="ovs">الحجم</label><input id="ovs" type="range" min="0.1" max="1" step="0.01" value="0.5">
+<label for="ovx">أفقيًا</label><input id="ovx" type="range" min="0" max="1" step="0.01" value="0.5">
+<label for="ovy">عموديًا</label><input id="ovy" type="range" min="0" max="1" step="0.01" value="0.5">
+<label for="ovo">الشفافية</label><input id="ovo" type="range" min="0.1" max="1" step="0.05" value="1">
+<label for="key">إزالة لون الخلفية</label><select id="key"><option value="">بدون</option><option value="1">مفعّلة</option></select>
+<label for="keyc">اللون المراد حذفه</label><input id="keyc" type="color" value="#00ff00">
+<label for="tol">قوة الإزالة</label><input id="tol" type="range" min="20" max="200" value="90">
+<button id="ovdel" type="button">احذف التراكب</button>
+<label for="tpl">قالب جاهز</label><select id="tpl"><option value="">اختر قالبًا</option><option value="0">تقني نيون</option><option value="1">رياضي</option><option value="2">سينمائي</option><option value="3">سفر</option></select>
+<label for="efx">مؤثر الفيديو</label><select id="efx"><option value="">بدون</option><option value="zoom">تكبير بطيء</option><option value="beat">نبض تكبير</option><option value="shake">اهتزاز</option><option value="swing">تمايل</option><option value="mirror">مرآة</option><option value="flash">وميض</option><option value="vignette">إطار سينمائي</option><option value="bars">أشرطة سينما</option><option value="snow">ثلج</option><option value="hearts">قلوب</option><option value="stars">نجوم</option><option value="confetti">احتفال</option><option value="glitch">تشويش</option></select>
+<label for="sfx">مؤثر صوتي (يضاف في اللحظة الحالية)</label><select id="sfx"></select>
+<button id="hear" type="button">استمع</button><button id="addsfx" type="button">أضف الصوت</button><button id="undosfx" type="button">احذف آخر صوت</button>
+<label for="quality">الدقة</label><select id="quality"><option value="1">720p</option><option value="1.5">1080p</option><option value="3">4K</option></select>
+<button id="exp" type="button">تصدير الفيديو</button>
+<button id="save" type="button" hidden>حفظ الملف</button>
+</fieldset>
+<footer>التطبيق مجاني بالكامل</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id),cv=$('cv'),g=cv.getContext('2d'),v=document.createElement('video');
+v.playsInline=true;
+let ac,out,speaker,rec,blob;
+const say=t=>$('msg').textContent=t;
+function audio(){
+ if(ac)return ac.resume();
+ try{ac=new AudioContext();const s=ac.createMediaElementSource(v);out=ac.createMediaStreamDestination();speaker=ac.destination;s.connect(speaker);s.connect(out)}catch(e){}
+}
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;v.src=URL.createObjectURL(f);v.load()};
+v.onloadedmetadata=()=>{
+ $('a').max=$('b').max=v.duration;$('a').value=0;$('b').value=v.duration;labels();
+ v.currentTime=.01;$('tools').disabled=false;say('عدّل الفيديو ثم صدّره.')};
+v.onerror=()=>say('تعذر فتح هذا الملف. جرّب فيديو بصيغة MP4.');
+function labels(){$('av').textContent=(+$('a').value).toFixed(1);$('bv').textContent=(+$('b').value).toFixed(1)}
+$('a').oninput=()=>{if(+$('a').value>=+$('b').value)$('a').value=Math.max(0,$('b').value-.5);v.currentTime=+$('a').value;labels()};
+$('b').oninput=()=>{if(+$('b').value<=+$('a').value)$('b').value=+$('a').value+.5;v.currentTime=+$('b').value;labels()};
+let W=720,H=1280;
+function resize(){[W,H]=$('ratio').value.split('x').map(Number);const q=+$('quality').value;cv.width=W*q;cv.height=H*q}
+$('ratio').onchange=$('quality').onchange=resize;
+$('speed').onchange=e=>v.playbackRate=v.defaultPlaybackRate=+e.target.value;
+$('play').onclick=()=>{
+ audio();
+ if(!v.paused)return v.pause();
+ if(v.currentTime<+$('a').value||v.currentTime>=+$('b').value-.05)v.currentTime=+$('a').value;
+ v.play();
+};
+v.onplay=()=>$('play').textContent='إيقاف مؤقت';
+v.onpause=()=>$('play').textContent='تشغيل';
+function draw(){
+ const q=cv.width/W;g.setTransform(q,0,0,q,0,0);
+ g.filter='none';g.fillStyle='#000';g.fillRect(0,0,W,H);
+ if(v.videoWidth){
+  const k=Math.min(W/v.videoWidth,H/v.videoHeight),w=v.videoWidth*k,h=v.videoHeight*k;
+  g.filter=$('fx').value;motion(w,h);g.filter='none';after();
+  overlay();
+  write($('txt').value,H*$('y').value,v.currentTime-+$('a').value);
+  const t=v.currentTime;
+  caps.filter(c=>t>=c.t&&t<c.t+c.d).forEach((c,i)=>write(c.s,H*.9-i*+$('size').value*1.3,t-c.t));
+  g.textAlign='center';g.direction='rtl';
+  stickers.forEach(s=>{const x=s.x*W,y=s.y*H,badge=s.e.includes(' ');
+   if(s.img){const w=220,h=w*s.img.height/s.img.width;g.drawImage(s.img,x-w/2,y-h/2,w,h);return}
+   if(s.e==='img')return;
+   g.font=badge?'700 40px system-ui':'90px sans-serif';
+   if(badge){const m=g.measureText(s.e).width+40;g.fillStyle=s.e.includes('اشترك')?'#d91e36':'#fff';g.fillRect(x-m/2,y-46,m,66)}
+   g.fillStyle=badge&&!s.e.includes('اشترك')?'#0a1e36':'#fff';g.fillText(s.e,x,y)});
+ }
+ if(!v.paused&&v.currentTime>=+$('b').value)v.pause();
+ if(rec&&rec.state==='recording'&&(v.ended||v.currentTime>=+$('b').value))rec.stop();
+ requestAnimationFrame(draw);
+}
+let caps=[],stickers=[];
+function write(s,y,age=9){
+ if(!s)return;
+ g.save();g.font=`700 ${$('size').value}px "${$('font').value}", system-ui`;g.textAlign='center';g.direction=/[\u0600-\u06FF]/.test(s)?'rtl':'ltr';
+ g.lineWidth=6;g.lineJoin='round';g.strokeStyle='#000';
+ const x=W/2,m=W-40,q=cv.width/W;
+ if($('shadow').value){g.shadowColor='#000';g.shadowOffsetX=g.shadowOffsetY=8*q;g.shadowBlur=6*q}
+ const an=$('anim').value,st=$('style').value,p=Math.min(1,Math.max(0,age)/.5);let dx=0,dy=0,sc=1;
+ if(an==='fade')g.globalAlpha=p;if(an==='up')dy=(1-p)*80;if(an==='slide')dx=(1-p)*W;if(an==='pop')sc=.2+.8*p;
+ if(an==='bounce')dy=-Math.abs(Math.sin(age*6))*30;if(an==='shake')dx=Math.sin(age*50)*6;if(an==='pulse')sc=1+Math.sin(age*7)*.08;
+ if(an==='type')s=[...s].slice(0,Math.ceil(Math.max(0,age)*12)).join('');
+ g.translate(x+dx,y+dy);g.scale(sc,sc);g.translate(-x,-y);
+ if(st==='box'){const bw=Math.min(m,g.measureText(s).width)+30,z=+$('size').value;g.shadowColor='transparent';g.fillStyle='rgba(0,0,0,.65)';g.fillRect(x-bw/2,y-z,bw,z*1.4)}
+ if(st==='d3'){g.fillStyle='#04365c';for(let k=10;k>0;k--)g.fillText(s,x+k,y+k,m)}
+ if(st==='pixel'){g.font=`${$('size').value*.7}px "Press Start 2P","Cairo"`;g.fillStyle='#000';g.fillText(s,x+6,y+6,m)}
+ if(st!=='neon')g.strokeText(s,x,y,m);g.shadowColor='transparent';g.shadowOffsetX=g.shadowOffsetY=0;
+ g.fillStyle=$('color').value;
+ if(st==='rainbow'){const gr=g.createLinearGradient(x-200,0,x+200,0);['#f33','#fb0','#3e3','#0cf','#a4f'].forEach((c,i)=>gr.addColorStop(i/4,c));g.fillStyle=gr}
+ if(st==='neon'){g.shadowColor=$('glowc').value;for(const b of [60,35,15]){g.shadowBlur=b*q;g.fillText(s,x,y,m)}}
+ if($('glow').value){g.shadowColor=$('glowc').value;g.shadowBlur=30*q;g.fillText(s,x,y,m)}
+ g.fillText(s,x,y,m);g.restore();
+}
+function loadFont(){if(document.fonts)document.fonts.load(`700 40px "${$('font').value}"`,'ابت abc').catch(()=>{})}
+$('font').onchange=loadFont;loadFont();
+function list(){
+ $('list').replaceChildren(...caps.map((c,i)=>{const r=document.createElement('div');r.className='cap';
+  const n=document.createElement('span');n.textContent=c.s;
+  const num=(k)=>{const e=document.createElement('input');e.type='number';e.step=.1;e.min=0;e.value=+c[k].toFixed(1);e.title=k==='t'?'start':'seconds';e.onchange=()=>c[k]=Math.max(0,+e.value);return e};
+  const b=document.createElement('button');b.type='button';b.textContent='✕';b.onclick=()=>{caps.splice(i,1);list()};
+  r.append(n,num('t'),num('d'),b);return r}));
+}
+$('addcap').onclick=()=>{const s=$('cap').value.trim();if(!s)return say('اكتب الشرح أولًا.');caps.push({s,t:v.currentTime,d:+$('dur').value||3});$('cap').value='';list();say('أُضيف الشرح.')};
+$('seek').oninput=()=>{v.pause();v.currentTime=+$('seek').value};
+v.ontimeupdate=()=>$('seek').value=v.currentTime;
+v.onloadeddata=()=>{$('seek').max=v.duration;caps=[];stickers=[];list()};
+cv.onclick=e=>{
+ const s=$('stk').value;if(!s||$('tools').disabled)return;
+ const r=cv.getBoundingClientRect();
+ stickers.push({e:s,img:s==='img'?custom:null,x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height});
+};
+$('undo').onclick=()=>stickers.pop();
+const TPL=[['Cairo','#ffffff','1','#00e5ff','','none'],['Lalezar','#ffd000','','#000000','1','saturate(1.6) contrast(1.1)'],['Amiri','#f5e6c8','','#000000','1','sepia(.6)'],['Tajawal','#ffffff','1','#ff8a00','1','brightness(1.2)']];
+$('tpl').onchange=()=>{const p=TPL[$('tpl').value];if(!p)return;['font','color','glow','glowc','shadow','fx'].forEach((id,i)=>$(id).value=p[i]);loadFont()};
+const TABS={'قص':['a','b','ratio','speed'],'نص':['txt','y','cap','seek','addcap','list','font','color','size','glow','glowc','shadow'],'ملصقات':['stk','img','undo'],'تراكب':['ov','ovs','ovx','ovy','ovo','key','keyc','tol','ovdel'],'قوالب':['tpl','fx'],'تصدير':['quality','exp','save']};
+
+const opt=(sel,t,val)=>$(sel).append(new Option(t,val));
+[['جليدي','saturate(.8) hue-rotate(15deg) brightness(1.15)'],['خريف','sepia(.45) hue-rotate(-20deg) saturate(1.6)'],['ليل','brightness(.65) hue-rotate(20deg) contrast(1.2)']].forEach(a=>opt('fx',...a));
+for(let i=1;i<=36;i++)opt('fx','Look '+i,`hue-rotate(${(i%6)*12-30}deg) saturate(${.7+(i%5)*.25}) contrast(${.9+(i%4)*.12}) brightness(${.92+(i%3)*.09}) sepia(${(i%7)*.05})`);
+const C=['#ffffff','#000000','#ff1744','#ff4081','#e040fb','#7c4dff','#3d5afe','#2979ff','#00b0ff','#00e5ff','#1de9b6','#00e676','#76ff03','#c6ff00','#ffea00','#ffc400','#ff9100','#ff3d00','#8d6e63','#b0bec5'];
+C.forEach(c=>{const b=document.createElement('button');b.type='button';b.style.background=c;b.title=c;b.onclick=()=>$('color').value=c;$('sw').append(b)});
+function motion(w,h){const t=v.currentTime,e=$('efx').value;g.save();g.translate(W/2,H/2);
+ if(e==='zoom'){const k=1+Math.min(.3,t*.02);g.scale(k,k)}if(e==='beat'){const k=1+Math.max(0,Math.sin(t*12))*.08;g.scale(k,k)}
+ if(e==='shake')g.translate(Math.sin(t*60)*10,Math.cos(t*47)*10);if(e==='swing')g.rotate(Math.sin(t*3)*.04);if(e==='mirror')g.scale(-1,1);
+ g.drawImage(v,-w/2,-h/2,w,h);if(e==='glitch'&&t%1<.25){g.globalAlpha=.5;g.drawImage(v,-w/2+25,-h/2,w,h);g.drawImage(v,-w/2-25,-h/2+8,w,h)}g.restore()}
+function after(){const t=v.currentTime,e=$('efx').value,ch={snow:'❄️',hearts:'❤️',stars:'⭐',confetti:'🎊'}[e];
+ if(e==='flash'&&t%1<.1){g.fillStyle='rgba(255,255,255,.7)';g.fillRect(0,0,W,H)}
+ if(e==='bars'){g.fillStyle='#000';g.fillRect(0,0,W,H*.1);g.fillRect(0,H*.9,W,H*.1)}
+ if(e==='vignette'){const r=g.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.7);r.addColorStop(0,'transparent');r.addColorStop(1,'rgba(0,0,0,.85)');g.fillStyle=r;g.fillRect(0,0,W,H)}
+ if(ch){g.font='36px sans-serif';g.textAlign='center';g.fillStyle='#fff';for(let i=0;i<24;i++)g.fillText(ch,(i*137)%W,(t*(90+i%5*40)+i*211)%H)}}
+const S=[['بوب','sine',400,900,.12],['دينغ','sine',1200,1200,.6],['جرس','triangle',880,870,.9],['ووش','noise',300,3000,.5],['ووش عكسي','noise',3000,300,.5],['ليزر','sawtooth',1500,100,.3],['قفزة','square',200,800,.25],['عملة','square',990,1320,.25],['خطأ','square',150,100,.4],['نجاح','triangle',520,1040,.45],['طبلة','sine',150,40,.3],['تصفيق','noise',1500,1500,.15],['نقرة','square',2000,1500,.04],['إنذار','sawtooth',600,900,.8],['سقوط','sine',900,80,.8],['صعود','sine',100,1200,.8],['انفجار','noise',800,60,1],['ريح','noise',500,900,1.5],['فقاعة','sine',300,1400,.08],['روبوت','square',300,320,.35],['سحر','triangle',700,2400,.7],['بيب','sine',1000,1000,.15],['زووم','sawtooth',80,600,.5],['قلب','sine',80,50,.2]];
+S.forEach((a,i)=>opt('sfx',a[0],i));
+function boom(i){audio();if(!ac)return;const[,w,f1,f2,d]=S[i],n=ac.currentTime,gn=ac.createGain();gn.gain.setValueAtTime(.35,n);gn.gain.exponentialRampToValueAtTime(.001,n+d);
+ let src,f;if(w==='noise'){src=ac.createBufferSource();const b=ac.createBuffer(1,ac.sampleRate*d,ac.sampleRate);b.getChannelData(0).forEach((_,k,a)=>a[k]=Math.random()*2-1);src.buffer=b;const bp=ac.createBiquadFilter();bp.type='bandpass';f=bp.frequency;src.connect(bp);bp.connect(gn)}else{src=ac.createOscillator();src.type=w;f=src.frequency;src.connect(gn)}
+ f.setValueAtTime(f1,n);f.exponentialRampToValueAtTime(f2,n+d);gn.connect(speaker);gn.connect(out);src.start(n);src.stop(n+d)}
+let sounds=[],prev=0;
+function tick(){const t=v.currentTime;if(!v.paused){const from=t>=prev&&t-prev<.5?prev:t-.05;sounds.forEach(x=>{if(x.t>from&&x.t<=t)boom(x.i)});prev=t}else prev=t-.05;requestAnimationFrame(tick)}tick();
+$('hear').onclick=()=>boom($('sfx').value);
+$('addsfx').onclick=()=>{sounds.push({t:v.currentTime,i:+$('sfx').value});boom($('sfx').value);say('أضيف الصوت.')};
+$('undosfx').onclick=()=>sounds.pop();
+$('file').addEventListener('change',()=>sounds=[]);
+const FN=['Cairo','Lalezar','Changa','Marhey','Rakkas','Reem Kufi','El Messiri','Tajawal','Anton','Bangers','Orbitron','Lobster'];
+const AN=['pop','up','fade','bounce','slide','type','pulse','shake'],ST=['','neon','box','d3','pixel','rainbow'];
+$('tpl').length=1;const TP=[];
+for(let i=0;i<60;i++){TP.push({font:FN[i%12],color:C[[0,14,9,3,12,16][i%6]],glowc:C[[9,3,14,5,11][i%5]],anim:AN[i%8],style:ST[(i+Math.floor(i/6))%6],fx:$('fx').options[(i*7)%$('fx').length].value,efx:['','zoom','','beat','vignette','','stars','bars','','snow'][i%10]});opt('tpl','قالب '+(i+1),i)}
+$('tpl').onchange=()=>{const t=TP[$('tpl').value];if(!t)return;for(const k in t)$(k).value=t[k];loadFont()};
+TABS['نص'].push('anim','style','sw','dur');TABS['مؤثرات']=['efx','sfx','hear','addsfx','undosfx'];
+const nav=document.createElement('nav');document.body.append(nav);
+function tab(n){
+ for(const[k,ids]of Object.entries(TABS))ids.forEach(id=>[$(id),document.querySelector(`label[for=${id}]`)].forEach(el=>el&&el.classList.toggle('off',k!==n)));
+ [...nav.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===n));
+}
+Object.keys(TABS).forEach(n=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.dataset.k=n;b.onclick=()=>tab(n);nav.append(b)});
+tab('قص');
+let ovl=null;const kc=document.createElement('canvas'),k2=kc.getContext('2d',{willReadFrequently:true});
+$('ov').onchange=e=>{const f=e.target.files[0];if(!f)return;const isv=f.type.startsWith('video'),el=isv?document.createElement('video'):new Image();if(isv){el.muted=el.loop=el.playsInline=el.autoplay=true}el.src=URL.createObjectURL(f);if(isv)el.play().catch(()=>{});ovl=el};
+$('ovdel').onclick=()=>{ovl=null;$('ov').value=''};
+function overlay(){
+ if(!ovl)return;const iw=ovl.videoWidth||ovl.naturalWidth,ih=ovl.videoHeight||ovl.naturalHeight;if(!iw)return;
+ const w=W*$('ovs').value,h=w*ih/iw;let src=ovl;
+ if($('key').value){
+  kc.width=Math.min(360,iw);kc.height=Math.round(kc.width*ih/iw);k2.drawImage(ovl,0,0,kc.width,kc.height);
+  const d=k2.getImageData(0,0,kc.width,kc.height),p=d.data,n=parseInt($('keyc').value.slice(1),16),r=n>>16,gr=n>>8&255,b=n&255,t=+$('tol').value;
+  for(let i=0;i<p.length;i+=4)if(Math.hypot(p[i]-r,p[i+1]-gr,p[i+2]-b)<t)p[i+3]=0;
+  k2.putImageData(d,0,0);src=kc;
+ }
+ g.globalAlpha=+$('ovo').value;g.drawImage(src,W*$('ovx').value-w/2,H*$('ovy').value-h/2,w,h);g.globalAlpha=1;
+}
+let custom=null;
+$('img').onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image();i.onload=()=>{custom=i;$('stk').value='img';say('المس الفيديو لوضع صورتك.')};i.src=URL.createObjectURL(f)};
+const CC='AD AE AF AG AL AM AO AR AT AU AZ BA BB BD BE BF BG BH BI BJ BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CL CM CN CO CR CU CV CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FM FR GA GB GD GE GH GM GN GQ GR GT GW GY HN HR HT HU ID IE IN IQ IR IS IT JM JO JP KE KG KH KI KM KN KP KR KW KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MG MH MK ML MM MN MR MT MU MV MW MX MY MZ NA NE NG NI NL NO NP NR NZ OM PA PE PG PH PK PL PS PT PW PY QA RO RS RU RW SA SB SC SD SE SG SI SK SL SM SN SO SR SS ST SV SY SZ TD TG TH TJ TL TM TN TO TR TT TV TZ UA UG US UY UZ VA VC VE VN VU WS YE ZA ZM ZW';
+let names;try{names=new Intl.DisplayNames(['ar'],{type:'region'})}catch(e){}
+const og=document.createElement('optgroup');og.label='أعلام الدول';
+CC.split(' ').forEach(c=>{const f=String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0)));og.append(new Option(f+'\u00a0'+(names?names.of(c):c),f))});
+$('stk').append(og);
+draw();
+$('exp').onclick=async()=>{
+ if(!window.MediaRecorder||!cv.captureStream)return say('متصفحك لا يدعم التصدير. جرّب Chrome.');
+ audio();v.pause();$('save').hidden=true;
+ await new Promise(r=>{v.onseeked=r;v.currentTime=+$('a').value});v.onseeked=null;
+ const stream=cv.captureStream(30);
+ if(out)out.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+ const type=['video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+ const parts=[],q=+$('quality').value;
+ rec=new MediaRecorder(stream,type?{mimeType:type,videoBitsPerSecond:q>2?25e6:q>1?8e6:5e6}:{});
+ rec.ondataavailable=e=>parts.push(e.data);
+ rec.onstop=()=>{v.pause();blob=new Blob(parts,{type:rec.mimeType});$('tools').disabled=false;$('save').hidden=false;say('الفيديو جاهز. اضغط «حفظ الملف».')};
+ $('tools').disabled=true;say('جارٍ التصدير… أبقِ الصفحة مفتوحة حتى ينتهي.');
+ rec.start();
+ v.play().catch(()=>{rec.stop();say('تعذر التشغيل. اضغط «تصدير الفيديو» مرة أخرى.')});
+};
+$('save').onclick=()=>{
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);
+ a.download='montage.'+(blob.type.includes('mp4')?'mp4':'webm');
+ document.body.append(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+ say('بدأ تنزيل الفيديو.');
+};
+const L=(navigator.language||'ar').slice(0,2),TR={"مرحبا بك في تطبيق Montaji": "Bienvenue sur Montaji|Welcome to Montaji", "التطبيق مجاني بالكامل": "Application entièrement gratuite|This app is completely free", "➕ إضافة الفيديو": "➕ Ajouter une vidéo|➕ Add video", "الفيديو يبقى على جهازك ولا يُرفع إلى أي مكان.": "La vidéo reste sur votre appareil.|Your video stays on your device.", "تشغيل": "Lire|Play", "إيقاف مؤقت": "Pause|Pause", "البداية: ": "Début : |Start: ", "النهاية: ": "Fin : |End: ", " ث": " s| s", "المقاس": "Format|Size", "الفلتر": "Filtre|Filter", "السرعة": "Vitesse|Speed", "بدون": "Aucun|None", "مفعّل": "Activé|On", "مفعّلة": "Activée|On", "نص على الفيديو": "Texte sur la vidéo|Text on video", "مكان النص": "Position du texte|Text position", "الخط": "Police|Font", "لون النص": "Couleur|Text color", "حجم النص": "Taille|Text size", "التوهج": "Lueur|Glow", "لون التوهج": "Couleur de lueur|Glow color", "الظل": "Ombre|Shadow", "حركة النص": "Animation|Text animation", "شكل النص": "Style|Text style", "ألوان جاهزة": "Couleurs|Colors", "مدة الشرح بالثواني": "Durée (secondes)|Duration (seconds)", "شرح توضيحي": "Légende|Caption", "اختر اللحظة": "Choisir le moment|Pick the moment", "أضف الشرح": "Ajouter la légende|Add caption", "ملصق (اختره ثم المس الفيديو)": "Sticker (puis touchez la vidéo)|Sticker (then tap video)", "استورد صورة كملصق": "Importer un sticker|Import sticker", "احذف آخر ملصق": "Supprimer le dernier sticker|Remove last sticker", "صورة أو فيديو فوق الفيديو": "Superposer image ou vidéo|Overlay image or video", "قالب جاهز": "Modèle|Template", "مؤثر الفيديو": "Effet vidéo|Video effect", "مؤثر صوتي (يضاف في اللحظة الحالية)": "Effet sonore|Sound effect", "استمع": "Écouter|Listen", "أضف الصوت": "Ajouter le son|Add sound", "احذف آخر صوت": "Supprimer le dernier son|Remove last sound", "الدقة": "Qualité|Quality", "تصدير الفيديو": "Exporter|Export video", "حفظ الملف": "Enregistrer|Save file", "قص": "Couper|Cut", "نص": "Texte|Text", "ملصقات": "Stickers|Stickers", "تراكب": "Calque|Overlay", "قوالب": "Modèles|Templates", "مؤثرات": "Effets|Effects", "تصدير": "Export|Export", "الحجم": "Taille|Size", "أفقيًا": "Horizontal|Horizontal", "عموديًا": "Vertical|Vertical", "الشفافية": "Opacité|Opacity", "إزالة لون الخلفية": "Supprimer la couleur du fond|Remove background color", "اللون المراد حذفه": "Couleur à supprimer|Color to remove", "قوة الإزالة": "Intensité|Strength", "احذف التراكب": "Supprimer le calque|Remove overlay", "عدّل الفيديو ثم صدّره.": "Modifiez puis exportez.|Edit, then export."};
+if(L!=='ar'){const k=L==='fr'?0:1;document.documentElement.lang=k?'en':'fr';document.documentElement.dir='ltr';
+ const fix=n=>{if(n.nodeType===3){const v=TR[n.data]||TR[n.data.trim()];if(v){const x=v.split('|')[k];if(x!==n.data)n.data=x}}else if(!/SCRIPT|STYLE/.test(n.nodeName))n.childNodes.forEach(fix)};
+ fix(document.body);new MutationObserver(m=>m.forEach(r=>{r.addedNodes.forEach(fix);if(r.type==='characterData')fix(r.target)})).observe(document.body,{subtree:true,childList:true,characterData:true})}
+</script>
+</body>
+</html>
